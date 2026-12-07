@@ -1,2 +1,3 @@
+buygpt.pro
 services.googleapis.cn
 supertop.co
