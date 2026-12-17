@@ -3,11 +3,6 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "0 22 * * *"
-  push:
-    branches:
-      - master
-    paths-ignore:
-      - "**/README.md"
   pull_request:
     branches:
       - master
@@ -45,12 +40,6 @@ jobs:
         with:
           ref: hidden
 
-      - name: Checkout Loyalsoldier/domain-list-custom
-        uses: actions/checkout@v7
-        with:
-          repository: Loyalsoldier/domain-list-custom
-          path: custom
-
       - name: Checkout v2fly/domain-list-community
         uses: actions/checkout@v7
         with:
@@ -66,8 +55,8 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v7
         with:
-          go-version-file: ./custom/go.mod
-          cache-dependency-path: ./custom/go.sum
+          go-version-file: ./community/go.mod
+          cache-dependency-path: ./community/go.sum
 
       - name: Get geoip.dat related files
         run: |
@@ -173,14 +162,14 @@ jobs:
 
       - name: Build geosite.dat file
         run: |
-          cd custom || exit 1
-          go run ./ --datapath=../community/data
+          cd community || exit 1
+          go run ./ --datapath=./data --outputname=geosite.dat --outputdir=./
 
       - name: Move and zip files and generate sha256 hash
         run: |
           install -Dp ./geoip.dat ./publish/geoip.dat
           install -Dp ./geoip.dat.sha256sum ./publish/geoip.dat.sha256sum
-          install -Dp ./custom/publish/geosite.dat ./publish/geosite.dat
+          install -Dp ./community/geosite.dat ./publish/geosite.dat
           install -p {proxy,direct,reject}-tld-list.txt ./publish/
           install -p {proxy,direct,reject}-list.txt ./publish/
           install -p {china-list,apple-cn,google-cn,gfw,greatfire,win-spy,win-update,win-extra}.txt ./publish/
