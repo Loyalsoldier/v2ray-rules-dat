@@ -181,6 +181,13 @@ jobs:
           sha256sum geosite.dat > geosite.dat.sha256sum
           sha256sum rules.zip > rules.zip.sha256sum
 
+      - name: Upload artifacts
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: output
+          path: ./publish/*
+
       - name: Release and upload assets
         if: github.event_name != 'pull_request'
         uses: svenstaro/upload-release-action@v2
