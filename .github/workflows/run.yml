@@ -167,18 +167,21 @@ jobs:
         run: |
           cd community || exit 1
           go run ./ --datapath=./data --outputname=geosite.dat --outputdir=./
+          go run ./cmd/datdump/main.go --inputdata=./geosite.dat --outputname=geosite.yml --outputdir=./ --exportlists=_all_
 
       - name: Move and zip files and generate sha256 hash
         run: |
           install -Dp ./geoip.dat ./publish/geoip.dat
           install -Dp ./geoip.dat.sha256sum ./publish/geoip.dat.sha256sum
           install -Dp ./community/geosite.dat ./publish/geosite.dat
+          install -Dp ./community/geosite.yml ./publish/geosite.yml
           install -p {proxy,direct,reject}-tld-list.txt ./publish/
           install -p {proxy,direct,reject}-list.txt ./publish/
           install -p {china-list,apple-cn,google-cn,gfw,greatfire,greatfire-analyzer,win-spy,win-update,win-extra}.txt ./publish/
           cd ./publish || exit 1
           zip rules.zip {proxy,direct,reject}-list.txt geoip.dat geosite.dat
           sha256sum geosite.dat > geosite.dat.sha256sum
+          sha256sum geosite.yml > geosite.yml.sha256sum
           sha256sum rules.zip > rules.zip.sha256sum
 
       - name: Upload artifacts
