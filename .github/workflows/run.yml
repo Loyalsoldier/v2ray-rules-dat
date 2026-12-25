@@ -188,18 +188,6 @@ jobs:
           name: output
           path: ./publish/*
 
-      - name: Delete empty files before uploading assets
-        if: github.event_name != 'pull_request'
-        run: |
-          find ./publish -type f -empty -delete
-
-      - name: Release and upload assets
-        if: github.event_name != 'pull_request'
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh release create ${{ env.TAG_NAME }} --title "${{ env.RELEASE_NAME }}" ./publish/*
-
       - name: Git push assets to "release" branch
         if: github.event_name != 'pull_request'
         run: |
@@ -220,3 +208,15 @@ jobs:
           for file in $(ls); do
             curl -i "https://purge.jsdelivr.net/gh/${{ github.repository }}@release/${file}"
           done
+
+      - name: Delete empty files before uploading assets
+        if: github.event_name != 'pull_request'
+        run: |
+          find ./publish -type f -empty -delete
+
+      - name: Release and upload assets
+        if: github.event_name != 'pull_request'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create ${{ env.TAG_NAME }} --title "${{ env.RELEASE_NAME }}" ./publish/*
