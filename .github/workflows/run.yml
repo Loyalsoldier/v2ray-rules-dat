@@ -188,15 +188,17 @@ jobs:
           name: output
           path: ./publish/*
 
+      - name: Delete empty files before uploading assets
+        if: github.event_name != 'pull_request'
+        run: |
+          find ./publish -type f -empty -delete
+
       - name: Release and upload assets
         if: github.event_name != 'pull_request'
-        uses: svenstaro/upload-release-action@v2
-        with:
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          release_name: ${{ env.RELEASE_NAME }}
-          tag: ${{ env.TAG_NAME }}
-          file_glob: true
-          file: ./publish/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create ${{ env.TAG_NAME }} --title "${{ env.RELEASE_NAME }}" ./publish/*
 
       - name: Git push assets to "release" branch
         if: github.event_name != 'pull_request'
