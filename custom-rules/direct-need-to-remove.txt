@@ -22,4 +22,5 @@ domain:nikke-kr.com
 domain:nikke-sea.com
 domain:top
 domain:ustclug.org
+domain:wang
 domain:yanghengjun.com
