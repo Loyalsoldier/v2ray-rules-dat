@@ -72,120 +72,100 @@ jobs:
 
       - name: Get and add direct domains into temp-direct.txt file
         run: |
-          curl -L --retry 3 --fail-with-body "$CHINA_DOMAINS_URL" | perl -ne '/^server=\/([^\/]+)\// && print "$1\n"' > temp-direct.txt
-          curl -L --retry 3 --fail-with-body "$CUSTOM_DIRECT" | perl -ne '/^(domain):([^:]+)(\n$|:@.+)/ && print "$2\n"' >> temp-direct.txt
+          touch temp-direct.txt
+          curl -L --retry 3 --fail-with-body "$CUSTOM_DIRECT" >> temp-direct.txt
+          curl -L --retry 3 --fail-with-body "$CHINA_DOMAINS_URL" | perl -ne '/^server=\/([^\/]+)\// && print "$1\n"' >> temp-direct.txt
 
       - name: Get and add proxy domains into temp-proxy.txt file
         run: |
-          cat ./gfwlist2dnsmasq/temp-gfwlist.txt > temp-proxy.txt
+          touch temp-proxy.txt
+          cat ./gfwlist2dnsmasq/temp-gfwlist.txt >> temp-proxy.txt
+          curl -L --retry 3 --fail-with-body "$CUSTOM_PROXY"       | grep -Ev '(:@cn$|:@cn,|,@cn$|,@cn,)'              >> temp-proxy.txt
           curl -L --retry 3 --fail-with-body "$GOOGLE_DOMAINS_URL" | perl -ne '/^server=\/([^\/]+)\// && print "$1\n"' >> temp-proxy.txt
-          curl -L --retry 3 --fail-with-body "$APPLE_DOMAINS_URL" | perl -ne '/^server=\/([^\/]+)\// && print "$1\n"' >> temp-proxy.txt
-          curl -L --retry 3 --fail-with-body "$CUSTOM_PROXY" | perl -ne 'next if /:\@cn/; /^(domain):([^:]+)(\n$|:@.+)/ && print "$2\n"' >> temp-proxy.txt
+          curl -L --retry 3 --fail-with-body "$APPLE_DOMAINS_URL"  | perl -ne '/^server=\/([^\/]+)\// && print "$1\n"' >> temp-proxy.txt
 
       - name: Get and add reject domains into temp-reject.txt file
         run: |
-          curl -L --retry 3 --fail-with-body "$EASYLISTCHINA_EASYLIST_REJECT_URL" | perl -ne '/^\|\|([-_0-9a-zA-Z]+(\.[-_0-9a-zA-Z]+){1,64})\^$/ && print "$1\n"' | perl -ne 'print if not /^[0-9]{1,3}(\.[0-9]{1,3}){3}$/' > temp-reject.txt
-          curl -L --retry 3 --fail-with-body "$ADGUARD_DNS_REJECT_URL" | perl -ne '/^\|\|([-_0-9a-zA-Z]+(\.[-_0-9a-zA-Z]+){1,64})\^$/ && print "$1\n"' | perl -ne 'print if not /^[0-9]{1,3}(\.[0-9]{1,3}){3}$/' >> temp-reject.txt
-          curl -L --retry 3 --fail-with-body "$PETERLOWE_REJECT_URL" | perl -ne '/^127\.0\.0\.1\s([-_0-9a-zA-Z]+(\.[-_0-9a-zA-Z]+){1,64})$/ && print "$1\n"' >> temp-reject.txt
-          curl -L --retry 3 --fail-with-body "$DANPOLLOCK_REJECT_URL" | perl -ne '/^127\.0\.0\.1\s([-_0-9a-zA-Z]+(\.[-_0-9a-zA-Z]+){1,64})/ && print "$1\n"' | sed '1d' >> temp-reject.txt
+          touch temp-reject.txt
+          curl -L --retry 3 --fail-with-body "$EASYLISTCHINA_EASYLIST_REJECT_URL" | perl -ne '/^\|\|((?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63})(?:\^|\^\$third-party)$/ && print "$1\n"' >> temp-reject.txt
+          curl -L --retry 3 --fail-with-body "$ADGUARD_DNS_REJECT_URL"            | perl -ne '/^\|\|((?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63})(?:\^|\^\$third-party)$/ && print "$1\n"' >> temp-reject.txt
+          curl -L --retry 3 --fail-with-body "$PETERLOWE_REJECT_URL"              | perl -ne '/^127\.0\.0\.1\s([-_0-9a-zA-Z]+(\.[-_0-9a-zA-Z]+){1,64})$/ && print "$1\n"'                                         >> temp-reject.txt
+          curl -L --retry 3 --fail-with-body "$DANPOLLOCK_REJECT_URL"             | perl -ne '/^127\.0\.0\.1\s([-_0-9a-zA-Z]+(\.[-_0-9a-zA-Z]+){1,64})/ && print "$1\n"' | sed '1d'                               >> temp-reject.txt
 
-      - name: Reserve `full`, `regexp` and `keyword` type of rules from custom lists to "reserve" files
+      - name: Add custom proxy, direct and reject domains to related temp files
         run: |
-          curl -L --retry 3 --fail-with-body "$CUSTOM_DIRECT" | perl -ne '/^((full|regexp|keyword):[^:]+)(\n$|:@.+)/ && print "$1\n"' | sort --ignore-case -u > direct-reserve.txt
-          curl -L --retry 3 --fail-with-body "$CUSTOM_PROXY" | perl -ne 'next if /:\@cn/; /^((full|regexp|keyword):[^:]+)(\n$|:@.+)/ && print "$1\n"' | sort --ignore-case -u > proxy-reserve.txt
-
-      - name: Add proxy, direct and reject domains from "hidden" branch to appropriate temp files
-        run: |
-          cat ./custom-rules/proxy.txt >> temp-proxy.txt
+          cat ./custom-rules/proxy.txt  >> temp-proxy.txt
           cat ./custom-rules/direct.txt >> temp-direct.txt
           cat ./custom-rules/reject.txt >> temp-reject.txt
 
-      - name: Sort and generate redundant lists
+      - name: Write intermediate rules to related lists in "data" directory
         run: |
-          cat temp-proxy.txt | sort --ignore-case -u > proxy-list-with-redundant
-          cat temp-direct.txt | sort --ignore-case -u > direct-list-with-redundant
-          cat temp-reject.txt | sort --ignore-case -u > reject-list-with-redundant
-
-      - name: Remove redundant domains
-        run: |
-          chmod +x findRedundantDomain.py
-          ./findRedundantDomain.py ./direct-list-with-redundant ./direct-list-deleted-unsort
-          ./findRedundantDomain.py ./proxy-list-with-redundant ./proxy-list-deleted-unsort
-          ./findRedundantDomain.py ./reject-list-with-redundant ./reject-list-deleted-unsort
-          [ ! -f "direct-list-deleted-unsort" ] && touch direct-list-deleted-unsort
-          [ ! -f "proxy-list-deleted-unsort" ] && touch proxy-list-deleted-unsort
-          [ ! -f "reject-list-deleted-unsort" ] && touch reject-list-deleted-unsort
-          grep -Fvxif ./direct-list-deleted-unsort ./direct-list-with-redundant > ./direct-list-without-redundant || [ "$?" -eq 1 ]
-          grep -Fvxif ./proxy-list-deleted-unsort ./proxy-list-with-redundant > ./proxy-list-without-redundant || [ "$?" -eq 1 ]
-          grep -Fvxif ./reject-list-deleted-unsort ./reject-list-with-redundant > ./reject-list-without-redundant || [ "$?" -eq 1 ]
-
-      - name: Remove domains from "need-to-remove" lists in "hidden" branch
-        run: |
-          grep -Fvxif ./custom-rules/direct-need-to-remove.txt ./direct-list-without-redundant > temp-cn.txt || [ "$?" -eq 1 ]
-          grep -Fvxif ./custom-rules/proxy-need-to-remove.txt ./proxy-list-without-redundant > temp-geolocation-\!cn.txt || [ "$?" -eq 1 ]
-          grep -Fvxif ./custom-rules/reject-need-to-remove.txt ./reject-list-without-redundant > temp-category-ads-all.txt || [ "$?" -eq 1 ]
-
-      - name: Write lists to data directory
-        run: |
-          cat temp-cn.txt | sort --ignore-case -u | perl -ne '/^((?=^.{1,255})[a-zA-Z0-9][-_a-zA-Z0-9]{0,62}(\.[a-zA-Z0-9][-_a-zA-Z0-9]{0,62})*)/ && print "$1\n"' > ./community/data/cn
-          cat temp-cn.txt | sort --ignore-case -u | perl -ne 'print if not /^((?=^.{3,255})[a-zA-Z0-9][-_a-zA-Z0-9]{0,62}(\.[a-zA-Z0-9][-_a-zA-Z0-9]{0,62})+)/' > direct-tld-list.txt
-          cat temp-geolocation-\!cn.txt | sort --ignore-case -u | perl -ne '/^((?=^.{1,255})[a-zA-Z0-9][-_a-zA-Z0-9]{0,62}(\.[a-zA-Z0-9][-_a-zA-Z0-9]{0,62})*)/ && print "$1\n"' > ./community/data/geolocation-\!cn
-          cat temp-geolocation-\!cn.txt | sort --ignore-case -u | perl -ne 'print if not /^((?=^.{3,255})[a-zA-Z0-9][-_a-zA-Z0-9]{0,62}(\.[a-zA-Z0-9][-_a-zA-Z0-9]{0,62})+)/' > proxy-tld-list.txt
-          cat temp-category-ads-all.txt | sort --ignore-case -u | perl -ne '/^((?=^.{1,255})[a-zA-Z0-9][-_a-zA-Z0-9]{0,62}(\.[a-zA-Z0-9][-_a-zA-Z0-9]{0,62})*)/ && print "$1\n"' > ./community/data/category-ads-all
-          cat temp-category-ads-all.txt | sort --ignore-case -u | perl -ne 'print if not /^((?=^.{3,255})[a-zA-Z0-9][-_a-zA-Z0-9]{0,62}(\.[a-zA-Z0-9][-_a-zA-Z0-9]{0,62})+)/' > reject-tld-list.txt
-
-      - name: Add `full`, `regexp` and `keyword` type of rules back into "cn", "geolocation-!cn" and "category-ads-all" list
-        run: |
-          [ -f "direct-reserve.txt" ] && cat direct-reserve.txt >> ./community/data/cn
-          [ -f "proxy-reserve.txt" ] && cat proxy-reserve.txt >> ./community/data/geolocation-\!cn
-          [ -f "reject-reserve.txt" ] && cat reject-reserve.txt >> ./community/data/category-ads-all
-          cp ./community/data/cn direct-list.txt
-          cp ./community/data/geolocation-\!cn proxy-list.txt
-          cp ./community/data/category-ads-all reject-list.txt
+          cat temp-direct.txt | sed -E 's/:(@[^[:space:]]+)$/ \1/; s/,@/ @/g' > ./community/data/cn
+          cat temp-proxy.txt  | sed -E 's/:(@[^[:space:]]+)$/ \1/; s/,@/ @/g' > ./community/data/geolocation-\!cn
+          cat temp-reject.txt | sed -E 's/:(@[^[:space:]]+)$/ \1/; s/,@/ @/g' > ./community/data/category-ads-all
 
       - name: Create `china-list`、`google-cn`、`apple-cn`、`gfw`、`greatfire`、`greatfire-analyzer`、`win-spy`、`win-update`、`win-extra` lists
         run: |
-          curl -L --retry 3 --fail-with-body "$CHINA_DOMAINS_URL" | perl -ne '/^server=\/([^\/]+)\// && print "$1\n"' > ./community/data/china-list
-          curl -L --retry 3 --fail-with-body "$CHINA_DOMAINS_URL" | perl -ne '/^server=\/([^\/]+)\// && print "$1\n"' > china-list.txt
+          curl -L --retry 3 --fail-with-body "$CHINA_DOMAINS_URL"  | perl -ne '/^server=\/([^\/]+)\// && print "$1\n"'      > ./community/data/china-list
+          curl -L --retry 3 --fail-with-body "$CHINA_DOMAINS_URL"  | perl -ne '/^server=\/([^\/]+)\// && print "$1\n"'      > china-list.txt
           curl -L --retry 3 --fail-with-body "$GOOGLE_DOMAINS_URL" | perl -ne '/^server=\/([^\/]+)\// && print "full:$1\n"' > ./community/data/google-cn
           curl -L --retry 3 --fail-with-body "$GOOGLE_DOMAINS_URL" | perl -ne '/^server=\/([^\/]+)\// && print "full:$1\n"' > google-cn.txt
-          curl -L --retry 3 --fail-with-body "$APPLE_DOMAINS_URL" | perl -ne '/^server=\/([^\/]+)\// && print "full:$1\n"' > ./community/data/apple-cn
-          curl -L --retry 3 --fail-with-body "$APPLE_DOMAINS_URL" | perl -ne '/^server=\/([^\/]+)\// && print "full:$1\n"' > apple-cn.txt
-          cat ./gfwlist2dnsmasq/temp-gfwlist.txt >> ./community/data/gfw
-          cat ./community/data/gfw | sort --ignore-case -u > gfw.txt
+          curl -L --retry 3 --fail-with-body "$APPLE_DOMAINS_URL"  | perl -ne '/^server=\/([^\/]+)\// && print "full:$1\n"' > ./community/data/apple-cn
+          curl -L --retry 3 --fail-with-body "$APPLE_DOMAINS_URL"  | perl -ne '/^server=\/([^\/]+)\// && print "full:$1\n"' > apple-cn.txt
+          cat ./gfwlist2dnsmasq/temp-gfwlist.txt                 > ./community/data/gfw
+          cat ./community/data/gfw | sort --ignore-case -u       > gfw.txt
           cat ./community/data/greatfire | sort --ignore-case -u > greatfire.txt
-          curl -L --retry 3 --fail-with-body "$GREATFIRE_ANALYZER_URL" | sort --ignore-case -u > ./community/data/greatfire-analyzer
-          curl -L --retry 3 --fail-with-body "$GREATFIRE_ANALYZER_URL" | sort --ignore-case -u > greatfire-analyzer.txt
-          curl -L --retry 3 --fail-with-body "$WIN_SPY" | grep "0.0.0.0" | awk '{print $2}' > ./community/data/win-spy
-          curl -L --retry 3 --fail-with-body "$WIN_SPY" | grep "0.0.0.0" | awk '{print $2}' > win-spy.txt
-          curl -L --retry 3 --fail-with-body "$WIN_UPDATE" | grep "0.0.0.0" | awk '{print $2}' > ./community/data/win-update
-          curl -L --retry 3 --fail-with-body "$WIN_UPDATE" | grep "0.0.0.0" | awk '{print $2}' > win-update.txt
-          curl -L --retry 3 --fail-with-body "$WIN_EXTRA" | grep "0.0.0.0" | awk '{print $2}' > ./community/data/win-extra
-          curl -L --retry 3 --fail-with-body "$WIN_EXTRA" | grep "0.0.0.0" | awk '{print $2}' > win-extra.txt
+          curl -L --retry 3 --fail-with-body "$GREATFIRE_ANALYZER_URL" | sort --ignore-case -u        > ./community/data/greatfire-analyzer
+          curl -L --retry 3 --fail-with-body "$GREATFIRE_ANALYZER_URL" | sort --ignore-case -u        > greatfire-analyzer.txt
+          curl -L --retry 3 --fail-with-body "$WIN_SPY"    | grep -E '^0\.0\.0\.0' | awk '{print $2}' > ./community/data/win-spy
+          curl -L --retry 3 --fail-with-body "$WIN_SPY"    | grep -E '^0\.0\.0\.0' | awk '{print $2}' > win-spy.txt
+          curl -L --retry 3 --fail-with-body "$WIN_UPDATE" | grep -E '^0\.0\.0\.0' | awk '{print $2}' > ./community/data/win-update
+          curl -L --retry 3 --fail-with-body "$WIN_UPDATE" | grep -E '^0\.0\.0\.0' | awk '{print $2}' > win-update.txt
+          curl -L --retry 3 --fail-with-body "$WIN_EXTRA"  | grep -E '^0\.0\.0\.0' | awk '{print $2}' > ./community/data/win-extra
+          curl -L --retry 3 --fail-with-body "$WIN_EXTRA"  | grep -E '^0\.0\.0\.0' | awk '{print $2}' > win-extra.txt
+
+      - name: Build intermediate geosite files
+        run: |
+          cd community || exit 1
+          go run ./ --datapath=./data --outputname=geosite.dat --outputdir=./intermediate --exportlists=cn,category-ads-all,geolocation-\!cn
+
+      - name: Remove custom rules in "need-to-remove" files and write final rules
+        run: |
+          grep -Fvxif ./custom-rules/direct-need-to-remove.txt ./community/intermediate/cn.txt               | sed -E 's/:(@[^[:space:]]+)$/ \1/; s/,@/ @/g' > ./community/data/cn
+          grep -Fvxif ./custom-rules/proxy-need-to-remove.txt  ./community/intermediate/geolocation-\!cn.txt | sed -E 's/:(@[^[:space:]]+)$/ \1/; s/,@/ @/g' > ./community/data/geolocation-\!cn
+          grep -Fvxif ./custom-rules/reject-need-to-remove.txt ./community/intermediate/category-ads-all.txt | sed -E 's/:(@[^[:space:]]+)$/ \1/; s/,@/ @/g' > ./community/data/category-ads-all
 
       - name: Build geosite.dat file
         run: |
           cd community || exit 1
-          go run ./ --datapath=./data --outputname=geosite.dat --outputdir=./
+          go run ./ --datapath=./data --outputname=geosite.dat --outputdir=./ --exportlists=cn,category-ads-all,geolocation-\!cn
           go run ./cmd/datdump/main.go --inputdata=./geosite.dat --outputname=geosite.yml --outputdir=./ --exportlists=_all_
+
+      - name: Write final lists
+        run: |
+          cat ./community/cn.txt               | perl -ne '/^domain:([a-zA-Z0-9-]{2,63})(:@.+)?$/ && print "$1\n"' > direct-tld-list.txt
+          cat ./community/geolocation-\!cn.txt | perl -ne '/^domain:([a-zA-Z0-9-]{2,63})(:@.+)?$/ && print "$1\n"' > proxy-tld-list.txt
+          cat ./community/category-ads-all.txt | perl -ne '/^domain:([a-zA-Z0-9-]{2,63})(:@.+)?$/ && print "$1\n"' > reject-tld-list.txt
+          mv ./community/cn.txt                  direct-list.txt
+          mv ./community/geolocation-\!cn.txt    proxy-list.txt
+          mv ./community/category-ads-all.txt    reject-list.txt
 
       - name: Move and zip files and generate sha256 hash
         run: |
-          install -Dp ./geoip.dat ./publish/geoip.dat
-          install -Dp ./geoip.dat.sha256sum ./publish/geoip.dat.sha256sum
-          install -Dp ./community/geosite.dat ./publish/geosite.dat
-          install -Dp ./community/geosite.yml ./publish/geosite.yml
-          install -p {proxy,direct,reject}-tld-list.txt ./publish/
-          install -p {proxy,direct,reject}-list.txt ./publish/
-          install -p {china-list,apple-cn,google-cn,gfw,greatfire,greatfire-analyzer,win-spy,win-update,win-extra}.txt ./publish/
+          install -Dp ./geoip.dat                        ./publish/geoip.dat
+          install -Dp ./geoip.dat.sha256sum              ./publish/geoip.dat.sha256sum
+          install -Dp ./community/geosite.dat            ./publish/geosite.dat
+          install -Dp ./community/geosite.yml            ./publish/geosite.yml
+          install -p  {proxy,direct,reject}-tld-list.txt ./publish/
+          install -p  {proxy,direct,reject}-list.txt     ./publish/
+          install -p  {china-list,apple-cn,google-cn,gfw,greatfire,greatfire-analyzer,win-spy,win-update,win-extra}.txt ./publish/
           cd ./publish || exit 1
           zip rules.zip {proxy,direct,reject}-list.txt geoip.dat geosite.dat
           sha256sum geosite.dat > geosite.dat.sha256sum
           sha256sum geosite.yml > geosite.yml.sha256sum
-          sha256sum rules.zip > rules.zip.sha256sum
+          sha256sum rules.zip   > rules.zip.sha256sum
 
       - name: Upload artifacts
-        if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@v7
         with:
           name: output
