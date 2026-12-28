@@ -37,10 +37,8 @@ jobs:
           echo "WIN_EXTRA=https://raw.githubusercontent.com/crazy-max/WindowsSpyBlocker/master/data/hosts/extra.txt" >> $GITHUB_ENV
         shell: bash
 
-      - name: Checkout the "hidden" branch of this repo
+      - name: Checkout codebase
         uses: actions/checkout@v7
-        with:
-          ref: hidden
 
       - name: Checkout v2fly/domain-list-community
         uses: actions/checkout@v7
@@ -98,9 +96,9 @@ jobs:
 
       - name: Add proxy, direct and reject domains from "hidden" branch to appropriate temp files
         run: |
-          cat proxy.txt >> temp-proxy.txt
-          cat direct.txt >> temp-direct.txt
-          cat reject.txt >> temp-reject.txt
+          cat ./custom-rules/proxy.txt >> temp-proxy.txt
+          cat ./custom-rules/direct.txt >> temp-direct.txt
+          cat ./custom-rules/reject.txt >> temp-reject.txt
 
       - name: Sort and generate redundant lists
         run: |
@@ -123,9 +121,9 @@ jobs:
 
       - name: Remove domains from "need-to-remove" lists in "hidden" branch
         run: |
-          grep -Fvxif ./direct-need-to-remove.txt ./direct-list-without-redundant > temp-cn.txt || [ "$?" -eq 1 ]
-          grep -Fvxif ./proxy-need-to-remove.txt ./proxy-list-without-redundant > temp-geolocation-\!cn.txt || [ "$?" -eq 1 ]
-          grep -Fvxif ./reject-need-to-remove.txt ./reject-list-without-redundant > temp-category-ads-all.txt || [ "$?" -eq 1 ]
+          grep -Fvxif ./custom-rules/direct-need-to-remove.txt ./direct-list-without-redundant > temp-cn.txt || [ "$?" -eq 1 ]
+          grep -Fvxif ./custom-rules/proxy-need-to-remove.txt ./proxy-list-without-redundant > temp-geolocation-\!cn.txt || [ "$?" -eq 1 ]
+          grep -Fvxif ./custom-rules/reject-need-to-remove.txt ./reject-list-without-redundant > temp-category-ads-all.txt || [ "$?" -eq 1 ]
 
       - name: Write lists to data directory
         run: |
