@@ -145,12 +145,12 @@ jobs:
 
       - name: Write final lists
         run: |
+          cat ./community/cn.txt               | sed -E 's/^domain:([^:@]+)(:@.*)?$/\1/'                           > direct-list.txt
+          cat ./community/geolocation-\!cn.txt | sed -E 's/^domain:([^:@]+)(:@.*)?$/\1/'                           > proxy-list.txt
+          cat ./community/category-ads-all.txt | sed -E 's/^domain:([^:@]+)(:@.*)?$/\1/'                           > reject-list.txt
           cat ./community/cn.txt               | perl -ne '/^domain:([a-zA-Z0-9-]{2,63})(:@.+)?$/ && print "$1\n"' > direct-tld-list.txt
           cat ./community/geolocation-\!cn.txt | perl -ne '/^domain:([a-zA-Z0-9-]{2,63})(:@.+)?$/ && print "$1\n"' > proxy-tld-list.txt
           cat ./community/category-ads-all.txt | perl -ne '/^domain:([a-zA-Z0-9-]{2,63})(:@.+)?$/ && print "$1\n"' > reject-tld-list.txt
-          mv ./community/cn.txt                  direct-list.txt
-          mv ./community/geolocation-\!cn.txt    proxy-list.txt
-          mv ./community/category-ads-all.txt    reject-list.txt
 
       - name: Move and zip files and generate sha256 hash
         run: |
