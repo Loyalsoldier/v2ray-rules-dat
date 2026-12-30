@@ -8,14 +8,14 @@ on:
       - master
     paths-ignore:
       - "**/README.md"
+defaults:
+  run:
+    shell: bash
 permissions:
   contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        shell: bash
     steps:
       - name: Set variables
         run: |
@@ -36,7 +36,6 @@ jobs:
           echo "WIN_SPY=https://raw.githubusercontent.com/crazy-max/WindowsSpyBlocker/master/data/hosts/spy.txt" >> $GITHUB_ENV
           echo "WIN_UPDATE=https://raw.githubusercontent.com/crazy-max/WindowsSpyBlocker/master/data/hosts/update.txt" >> $GITHUB_ENV
           echo "WIN_EXTRA=https://raw.githubusercontent.com/crazy-max/WindowsSpyBlocker/master/data/hosts/extra.txt" >> $GITHUB_ENV
-        shell: bash
 
       - name: Checkout codebase
         uses: actions/checkout@v7
@@ -69,30 +68,30 @@ jobs:
           cd gfwlist2dnsmasq || exit 1
           chmod +x ./gfwlist2dnsmasq.sh
           ./gfwlist2dnsmasq.sh -l -o ./temp-gfwlist.txt
-          curl -L --retry 3 --fail-with-body "$GFWLIST_URL" | perl -ne '/^(?:(?:\|\|)|(?:\|https?:\/\/))?([a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)$/ && print "$1\n"' >> ./temp-gfwlist.txt
+          curl -L --retry 3 --fail "$GFWLIST_URL" | perl -ne '/^(?:(?:\|\|)|(?:\|https?:\/\/))?([a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)$/ && print "$1\n"' >> ./temp-gfwlist.txt
 
       - name: Get and add direct domains into temp-direct.txt file
         run: |
           touch temp-direct.txt
-          curl -L --retry 3 --fail-with-body "$CUSTOM_DIRECT" >> temp-direct.txt
-          curl -L --retry 3 --fail-with-body "$CHINA_DOMAINS_URL" | perl -ne '/^server=\/([^\/]+)\// && print "$1\n"' >> temp-direct.txt
+          curl -L --retry 3 --fail "$CUSTOM_DIRECT" >> temp-direct.txt
+          curl -L --retry 3 --fail "$CHINA_DOMAINS_URL" | perl -ne '/^server=\/([^\/]+)\// && print "$1\n"' >> temp-direct.txt
 
       - name: Get and add proxy domains into temp-proxy.txt file
         run: |
           touch temp-proxy.txt
           cat ./gfwlist2dnsmasq/temp-gfwlist.txt >> temp-proxy.txt
-          curl -L --retry 3 --fail-with-body "$CUSTOM_PROXY"       | grep -Ev '(:@cn$|:@cn,|,@cn$|,@cn,)'              >> temp-proxy.txt
-          curl -L --retry 3 --fail-with-body "$GOOGLE_DOMAINS_URL" | perl -ne '/^server=\/([^\/]+)\// && print "$1\n"' >> temp-proxy.txt
-          curl -L --retry 3 --fail-with-body "$APPLE_DOMAINS_URL"  | perl -ne '/^server=\/([^\/]+)\// && print "$1\n"' >> temp-proxy.txt
+          curl -L --retry 3 --fail "$CUSTOM_PROXY"       | grep -Ev '(:@cn$|:@cn,|,@cn$|,@cn,)'              >> temp-proxy.txt
+          curl -L --retry 3 --fail "$GOOGLE_DOMAINS_URL" | perl -ne '/^server=\/([^\/]+)\// && print "$1\n"' >> temp-proxy.txt
+          curl -L --retry 3 --fail "$APPLE_DOMAINS_URL"  | perl -ne '/^server=\/([^\/]+)\// && print "$1\n"' >> temp-proxy.txt
 
       - name: Get and add reject domains into temp-reject.txt file
         run: |
           touch temp-reject.txt
-          curl -L --retry 3 --fail-with-body "$AWAVENUE_ADS_REJECT_URL" >> temp-reject.txt
-          curl -L --retry 3 --fail-with-body "$EASYLISTCHINA_EASYLIST_REJECT_URL" | perl -ne '/^\|\|((?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63})(?:\^|\^\$third-party)$/ && print "$1\n"' >> temp-reject.txt
-          curl -L --retry 3 --fail-with-body "$ADGUARD_DNS_REJECT_URL"            | perl -ne '/^\|\|((?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63})(?:\^|\^\$third-party)$/ && print "$1\n"' >> temp-reject.txt
-          curl -L --retry 3 --fail-with-body "$PETERLOWE_REJECT_URL"              | perl -ne '/^127\.0\.0\.1\s([-_0-9a-zA-Z]+(\.[-_0-9a-zA-Z]+){1,64})$/ && print "$1\n"'                                         >> temp-reject.txt
-          curl -L --retry 3 --fail-with-body "$DANPOLLOCK_REJECT_URL"             | perl -ne '/^127\.0\.0\.1\s([-_0-9a-zA-Z]+(\.[-_0-9a-zA-Z]+){1,64})/ && print "$1\n"' | sed '1d'                               >> temp-reject.txt
+          curl -L --retry 3 --fail "$AWAVENUE_ADS_REJECT_URL" >> temp-reject.txt
+          curl -L --retry 3 --fail "$EASYLISTCHINA_EASYLIST_REJECT_URL" | perl -ne '/^\|\|((?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63})(?:\^|\^\$third-party)$/ && print "$1\n"' >> temp-reject.txt
+          curl -L --retry 3 --fail "$ADGUARD_DNS_REJECT_URL"            | perl -ne '/^\|\|((?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63})(?:\^|\^\$third-party)$/ && print "$1\n"' >> temp-reject.txt
+          curl -L --retry 3 --fail "$PETERLOWE_REJECT_URL"              | perl -ne '/^127\.0\.0\.1\s([-_0-9a-zA-Z]+(\.[-_0-9a-zA-Z]+){1,64})$/ && print "$1\n"'                                         >> temp-reject.txt
+          curl -L --retry 3 --fail "$DANPOLLOCK_REJECT_URL"             | perl -ne '/^127\.0\.0\.1\s([-_0-9a-zA-Z]+(\.[-_0-9a-zA-Z]+){1,64})/ && print "$1\n"' | sed '1d'                               >> temp-reject.txt
 
       - name: Add custom proxy, direct and reject domains to related temp files
         run: |
@@ -108,23 +107,23 @@ jobs:
 
       - name: Create `china-list`、`google-cn`、`apple-cn`、`gfw`、`greatfire`、`greatfire-analyzer`、`win-spy`、`win-update`、`win-extra` lists
         run: |
-          curl -L --retry 3 --fail-with-body "$CHINA_DOMAINS_URL"  | perl -ne '/^server=\/([^\/]+)\// && print "$1\n"'      > ./community/data/china-list
-          curl -L --retry 3 --fail-with-body "$CHINA_DOMAINS_URL"  | perl -ne '/^server=\/([^\/]+)\// && print "$1\n"'      > china-list.txt
-          curl -L --retry 3 --fail-with-body "$GOOGLE_DOMAINS_URL" | perl -ne '/^server=\/([^\/]+)\// && print "full:$1\n"' > ./community/data/google-cn
-          curl -L --retry 3 --fail-with-body "$GOOGLE_DOMAINS_URL" | perl -ne '/^server=\/([^\/]+)\// && print "full:$1\n"' > google-cn.txt
-          curl -L --retry 3 --fail-with-body "$APPLE_DOMAINS_URL"  | perl -ne '/^server=\/([^\/]+)\// && print "full:$1\n"' > ./community/data/apple-cn
-          curl -L --retry 3 --fail-with-body "$APPLE_DOMAINS_URL"  | perl -ne '/^server=\/([^\/]+)\// && print "full:$1\n"' > apple-cn.txt
+          curl -L --retry 3 --fail "$CHINA_DOMAINS_URL"  | perl -ne '/^server=\/([^\/]+)\// && print "$1\n"'      > ./community/data/china-list
+          curl -L --retry 3 --fail "$CHINA_DOMAINS_URL"  | perl -ne '/^server=\/([^\/]+)\// && print "$1\n"'      > china-list.txt
+          curl -L --retry 3 --fail "$GOOGLE_DOMAINS_URL" | perl -ne '/^server=\/([^\/]+)\// && print "full:$1\n"' > ./community/data/google-cn
+          curl -L --retry 3 --fail "$GOOGLE_DOMAINS_URL" | perl -ne '/^server=\/([^\/]+)\// && print "full:$1\n"' > google-cn.txt
+          curl -L --retry 3 --fail "$APPLE_DOMAINS_URL"  | perl -ne '/^server=\/([^\/]+)\// && print "full:$1\n"' > ./community/data/apple-cn
+          curl -L --retry 3 --fail "$APPLE_DOMAINS_URL"  | perl -ne '/^server=\/([^\/]+)\// && print "full:$1\n"' > apple-cn.txt
           cat ./gfwlist2dnsmasq/temp-gfwlist.txt                 > ./community/data/gfw
           cat ./community/data/gfw | sort --ignore-case -u       > gfw.txt
           cat ./community/data/greatfire | sort --ignore-case -u > greatfire.txt
-          curl -L --retry 3 --fail-with-body "$GREATFIRE_ANALYZER_URL" | sort --ignore-case -u        > ./community/data/greatfire-analyzer
-          curl -L --retry 3 --fail-with-body "$GREATFIRE_ANALYZER_URL" | sort --ignore-case -u        > greatfire-analyzer.txt
-          curl -L --retry 3 --fail-with-body "$WIN_SPY"    | grep -E '^0\.0\.0\.0' | awk '{print $2}' > ./community/data/win-spy
-          curl -L --retry 3 --fail-with-body "$WIN_SPY"    | grep -E '^0\.0\.0\.0' | awk '{print $2}' > win-spy.txt
-          curl -L --retry 3 --fail-with-body "$WIN_UPDATE" | grep -E '^0\.0\.0\.0' | awk '{print $2}' > ./community/data/win-update
-          curl -L --retry 3 --fail-with-body "$WIN_UPDATE" | grep -E '^0\.0\.0\.0' | awk '{print $2}' > win-update.txt
-          curl -L --retry 3 --fail-with-body "$WIN_EXTRA"  | grep -E '^0\.0\.0\.0' | awk '{print $2}' > ./community/data/win-extra
-          curl -L --retry 3 --fail-with-body "$WIN_EXTRA"  | grep -E '^0\.0\.0\.0' | awk '{print $2}' > win-extra.txt
+          curl -L --retry 3 --fail "$GREATFIRE_ANALYZER_URL" | sort --ignore-case -u        > ./community/data/greatfire-analyzer
+          curl -L --retry 3 --fail "$GREATFIRE_ANALYZER_URL" | sort --ignore-case -u        > greatfire-analyzer.txt
+          curl -L --retry 3 --fail "$WIN_SPY"    | grep -E '^0\.0\.0\.0' | awk '{print $2}' > ./community/data/win-spy
+          curl -L --retry 3 --fail "$WIN_SPY"    | grep -E '^0\.0\.0\.0' | awk '{print $2}' > win-spy.txt
+          curl -L --retry 3 --fail "$WIN_UPDATE" | grep -E '^0\.0\.0\.0' | awk '{print $2}' > ./community/data/win-update
+          curl -L --retry 3 --fail "$WIN_UPDATE" | grep -E '^0\.0\.0\.0' | awk '{print $2}' > win-update.txt
+          curl -L --retry 3 --fail "$WIN_EXTRA"  | grep -E '^0\.0\.0\.0' | awk '{print $2}' > ./community/data/win-extra
+          curl -L --retry 3 --fail "$WIN_EXTRA"  | grep -E '^0\.0\.0\.0' | awk '{print $2}' > win-extra.txt
 
       - name: Build intermediate geosite files
         run: |
@@ -191,7 +190,7 @@ jobs:
         run: |
           cd publish || exit 1
           for file in $(ls); do
-            curl -i "https://purge.jsdelivr.net/gh/${{ github.repository }}@release/${file}"
+            curl -i -L --retry 3 "https://purge.jsdelivr.net/gh/${{ github.repository }}@release/${file}"
           done
 
       - name: Delete empty files before uploading assets
